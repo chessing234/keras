@@ -209,3 +209,19 @@ class InputSpecIntegrationTest(testing.TestCase):
         model = Model(inp, out)
         with self.assertRaisesRegex(ValueError, "Invalid input shape"):
             model(np.zeros((2, 3, 4)))
+
+    def test_input_spec_ndim_zero_axes(self):
+        spec = InputSpec(ndim=0, axes={})
+        self.assertEqual(spec.ndim, 0)
+        self.assertIn("ndim=0", repr(spec))
+        with self.assertRaisesRegex(ValueError, "Axis"):
+            InputSpec(ndim=0, axes={0: 1})
+
+    def test_input_spec_get_config_keeps_squeeze_and_name(self):
+        spec = InputSpec(allow_last_axis_squeeze=True, name="tokens")
+        config = spec.get_config()
+        self.assertTrue(config["allow_last_axis_squeeze"])
+        self.assertEqual(config["name"], "tokens")
+        restored = InputSpec.from_config(config)
+        self.assertTrue(restored.allow_last_axis_squeeze)
+        self.assertEqual(restored.name, "tokens")
