@@ -370,6 +370,27 @@ class MeanIoUTest(testing.TestCase):
         ) / 2
         self.assertAllClose(result, expected_result, atol=1e-3)
 
+    def test_broadcastable_sample_weight(self):
+        # Per-sample weights must broadcast over spatial axes. Flattening
+        # labels first used to reject `(batch, 1, 1)` and `(batch,)`.
+        y_true = np.zeros((2, 4, 4), dtype="int32")
+        y_pred = y_true.copy()
+        y_pred[1] = 1
+        full_weight = np.zeros((2, 4, 4), dtype="float32")
+        full_weight[0] = 1.0
+
+        expected = metrics.MeanIoU(num_classes=2, dtype="float32")
+        expected_result = expected(y_true, y_pred, sample_weight=full_weight)
+
+        for sample_weight in (
+            np.array([1.0, 0.0], dtype="float32").reshape(2, 1, 1),
+            np.array([1.0, 0.0], dtype="float32"),
+        ):
+            metric = metrics.MeanIoU(num_classes=2, dtype="float32")
+            result = metric(y_true, y_pred, sample_weight=sample_weight)
+            self.assertAllClose(result, expected_result, atol=1e-3)
+            self.assertAllClose(result, 1.0, atol=1e-3)
+
     def test_multi_dim_input(self):
         y_pred = np.array([[0, 1], [0, 1]], dtype=np.float32)
         y_true = np.array([[0, 0], [1, 1]])

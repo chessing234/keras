@@ -96,13 +96,6 @@ class _IoUBase(Metric):
         y_true = backend.ops.convert_to_tensor(y_true, dtype=self.dtype)
         y_pred = backend.ops.convert_to_tensor(y_pred, dtype=self.dtype)
 
-        # Flatten the input if its rank > 1.
-        if len(y_pred.shape) > 1:
-            y_pred = backend.ops.numpy.reshape(y_pred, [-1])
-
-        if len(y_true.shape) > 1:
-            y_true = backend.ops.numpy.reshape(y_true, [-1])
-
         if sample_weight is None:
             sample_weight = 1
         else:
@@ -119,6 +112,29 @@ class _IoUBase(Metric):
         sample_weight = backend.ops.convert_to_tensor(
             sample_weight, dtype=self.dtype
         )
+
+        # Broadcast before flattening. Flattening first makes a weight of
+        # shape `(batch, 1, 1)` incompatible with flattened labels of size
+        # `batch * height * width`. Rank-1 `(batch,)` weights are expanded
+        # so they apply to every spatial location of the matching sample.
+        y_true_rank = len(y_true.shape)
+        sample_weight_rank = len(sample_weight.shape)
+        if sample_weight_rank == 1 and y_true_rank > 1:
+            for _ in range(y_true_rank - 1):
+                sample_weight = backend.ops.numpy.expand_dims(
+                    sample_weight, axis=-1
+                )
+        if len(sample_weight.shape) > 0:
+            sample_weight = backend.ops.numpy.broadcast_to(
+                sample_weight, backend.ops.shape(y_true)
+            )
+
+        # Flatten the input if its rank > 1.
+        if len(y_pred.shape) > 1:
+            y_pred = backend.ops.numpy.reshape(y_pred, [-1])
+
+        if len(y_true.shape) > 1:
+            y_true = backend.ops.numpy.reshape(y_true, [-1])
 
         if len(sample_weight.shape) > 1:
             sample_weight = backend.ops.numpy.reshape(sample_weight, [-1])
