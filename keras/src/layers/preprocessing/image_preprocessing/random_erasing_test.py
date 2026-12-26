@@ -1,6 +1,7 @@
 import numpy as np
 
 from keras.src import layers
+from keras.src import ops
 from keras.src import testing
 from keras.src.backend import config
 from keras.src.utils.module_utils import tensorflow as tf
@@ -87,3 +88,30 @@ class RandomErasingTest(testing.TestCase):
         ds = tf.data.Dataset.from_tensor_slices(input_data).batch(2).map(layer)
         for output in ds.take(1):
             output.numpy()
+
+    def test_channels_first_rgb_fill_value(self):
+        layer = layers.RandomErasing(
+            factor=1.0,
+            scale=1.0,
+            fill_value=[1.0, 0.0, 0.0],
+            value_range=(0, 1),
+            data_format="channels_first",
+            seed=0,
+        )
+        inputs = np.zeros((1, 3, 2, 2), dtype="float32")
+        fill_value = ops.convert_to_numpy(
+            layer._get_fill_value(inputs, inputs.shape, seed=0)
+        )
+        self.assertEqual(fill_value.shape, inputs.shape)
+        self.assertAllClose(fill_value[:, 0], np.ones((1, 2, 2)))
+        self.assertAllClose(fill_value[:, 1:], np.zeros((1, 2, 2, 2)))
+        transformation = {
+            "apply_erasing": np.asarray([True]),
+            "batch_masks": np.ones((1, 1, 2, 2), dtype=bool),
+            "fill_value": fill_value,
+        }
+        output = ops.convert_to_numpy(
+            layer.transform_images(inputs, transformation)
+        )
+        self.assertAllClose(output[:, 0], np.ones((1, 2, 2)))
+        self.assertAllClose(output[:, 1:], np.zeros((1, 2, 2, 2)))

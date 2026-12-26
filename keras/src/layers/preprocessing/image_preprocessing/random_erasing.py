@@ -194,8 +194,16 @@ class RandomErasing(BaseImagePreprocessingLayer):
             if isinstance(fill_value, (tuple, list)):
                 if len(fill_value) != 3:
                     raise ValueError(error_msg)
-                fill_value = self.backend.ops.numpy.full_like(
-                    images, fill_value, dtype=self.compute_dtype
+                fill_value = self.backend.ops.convert_to_tensor(
+                    fill_value, dtype=self.compute_dtype
+                )
+                # A length-3 fill is one value per channel. Broadcast it on the
+                # channel axis so channels_first images do not treat it as width.
+                shape = [1] * len(images_shape)
+                shape[self.channel_axis] = 3
+                fill_value = self.backend.ops.numpy.reshape(fill_value, shape)
+                fill_value = self.backend.ops.numpy.broadcast_to(
+                    fill_value, images_shape
                 )
             elif isinstance(fill_value, (int, float)):
                 fill_value = (
