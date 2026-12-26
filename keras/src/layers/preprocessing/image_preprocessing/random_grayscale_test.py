@@ -124,3 +124,9 @@ class RandomGrayscaleTest(testing.TestCase):
 
             unique_vals = np.unique(channel_data)
             self.assertEqual(len(unique_vals), 1)
+
+    def test_dict_input(self):
+        layer = layers.RandomGrayscale(factor=1.0)
+        images = np.ones((2, 8, 8, 3), dtype="float32")
+        output = layer({"images": images}, training=True)
+        self.assertEqual(ops.convert_to_numpy(output["images"]).shape, images.shape)
