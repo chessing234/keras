@@ -64,8 +64,10 @@ class AutoContrast(BaseImagePreprocessingLayer):
         )
 
         images = self.backend.ops.cast(images, self.compute_dtype)
-        low = self.backend.ops.numpy.min(images, axis=(1, 2), keepdims=True)
-        high = self.backend.ops.numpy.max(images, axis=(1, 2), keepdims=True)
+        # Spatial axes are height and width. channels_first stores them last.
+        spatial_axes = (2, 3) if self.data_format == "channels_first" else (1, 2)
+        low = self.backend.ops.numpy.min(images, axis=spatial_axes, keepdims=True)
+        high = self.backend.ops.numpy.max(images, axis=spatial_axes, keepdims=True)
         scale = 255.0 / (high - low)
         offset = -low * scale
 

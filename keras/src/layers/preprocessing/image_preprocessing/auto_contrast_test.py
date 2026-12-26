@@ -90,3 +90,13 @@ class AutoContrastTest(testing.TestCase):
         self.assertAllClose(
             ops.convert_to_numpy(ys[0]), np.array([[[0.0]], [[1]]])
         )
+
+    def test_channels_first_matches_channels_last(self):
+        channels_last = np.arange(2 * 4 * 4 * 3, dtype="float32").reshape(2, 4, 4, 3)
+        channels_first = np.transpose(channels_last, (0, 3, 1, 2))
+        last = layers.AutoContrast(data_format="channels_last")(channels_last)
+        first = layers.AutoContrast(data_format="channels_first")(channels_first)
+        self.assertAllClose(
+            np.transpose(ops.convert_to_numpy(first), (0, 2, 3, 1)),
+            ops.convert_to_numpy(last),
+        )
