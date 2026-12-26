@@ -76,6 +76,42 @@ class RandomErasingTest(testing.TestCase):
 
         self.assertAllClose(output, expected_output)
 
+    def test_rgb_fill_value_channels_first(self):
+        # RGB fill must follow the channel axis, including when width != 3.
+        fill_value = [11.0, 22.0, 33.0]
+        for width in (3, 4):
+            layer = layers.RandomErasing(
+                factor=(1.0, 1.0),
+                scale=(1.0, 1.0),
+                fill_value=fill_value,
+                data_format="channels_first",
+                seed=42,
+            )
+            inputs = np.zeros((1, 3, 2, width), dtype="float32")
+            output = layer(inputs, training=True)
+            expected = np.broadcast_to(
+                np.array(fill_value, dtype="float32").reshape(1, 3, 1, 1),
+                inputs.shape,
+            )
+            self.assertAllClose(output, expected)
+
+    def test_rgb_fill_value_channels_last(self):
+        fill_value = [11.0, 22.0, 33.0]
+        layer = layers.RandomErasing(
+            factor=(1.0, 1.0),
+            scale=(1.0, 1.0),
+            fill_value=fill_value,
+            data_format="channels_last",
+            seed=42,
+        )
+        inputs = np.zeros((1, 2, 4, 3), dtype="float32")
+        output = layer(inputs, training=True)
+        expected = np.broadcast_to(
+            np.array(fill_value, dtype="float32").reshape(1, 1, 1, 3),
+            inputs.shape,
+        )
+        self.assertAllClose(output, expected)
+
     def test_tf_data_compatibility(self):
         data_format = config.image_data_format()
         if data_format == "channels_last":
