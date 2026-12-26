@@ -83,7 +83,9 @@ class InputSpec:
             )
 
         if self.axes and (self.ndim is not None or self.max_ndim is not None):
-            max_dim = (self.ndim if self.ndim else self.max_ndim) - 1
+            max_dim = (
+                self.ndim if self.ndim is not None else self.max_ndim
+            ) - 1
             max_axis = max(self.axes)
             if max_axis > max_dim:
                 raise ValueError(
@@ -95,9 +97,13 @@ class InputSpec:
         spec = [
             (f"dtype={str(self.dtype)}") if self.dtype else "",
             (f"shape={str(self.shape)}") if self.shape else "",
-            (f"ndim={str(self.ndim)}") if self.ndim else "",
-            (f"max_ndim={str(self.max_ndim)}") if self.max_ndim else "",
-            (f"min_ndim={str(self.min_ndim)}") if self.min_ndim else "",
+            (f"ndim={str(self.ndim)}") if self.ndim is not None else "",
+            (f"max_ndim={str(self.max_ndim)}")
+            if self.max_ndim is not None
+            else "",
+            (f"min_ndim={str(self.min_ndim)}")
+            if self.min_ndim is not None
+            else "",
             (f"axes={str(self.axes)}") if self.axes else "",
         ]
         return f"InputSpec({', '.join(x for x in spec if x)})"

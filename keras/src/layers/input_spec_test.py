@@ -82,6 +82,18 @@ class AssertInputCompatibilityTest(testing.TestCase):
         with self.assertRaisesRegex(ValueError, "axis"):
             assert_input_compatibility(spec, x, "dense")
 
+    def test_ndim_zero_rejects_axes(self):
+        # `ndim=0` is a valid rank, so it must not be treated as missing.
+        with self.assertRaisesRegex(ValueError, "Axis 0"):
+            InputSpec(ndim=0, axes={0: 1})
+        with self.assertRaisesRegex(ValueError, "Axis 0"):
+            InputSpec(ndim=0, max_ndim=2, axes={0: 1})
+
+    def test_repr_includes_zero_ndim(self):
+        self.assertIn("ndim=0", repr(InputSpec(ndim=0)))
+        self.assertIn("max_ndim=0", repr(InputSpec(max_ndim=0)))
+        self.assertIn("min_ndim=0", repr(InputSpec(min_ndim=0)))
+
     def test_axes_out_of_bounds_raises(self):
         # An axis in `spec.axes` that does not exist on the input must raise
         # a `ValueError`, not an `IndexError`.
